@@ -116,15 +116,15 @@ public class ArticleDatafetcherTest {
 
   @Test
   public void should_page_feed_backwards_with_last_and_before() {
-    GraphQLTestSupport.anonymous();
+    GraphQLTestSupport.login(user);
     DateTime before = new DateTime(2024, 1, 1, 0, 0);
-    when(articleQueryService.findUserFeedWithCursor(isNull(), any()))
+    when(articleQueryService.findUserFeedWithCursor(eq(user), any()))
         .thenReturn(pager(Direction.PREV, true));
 
     DataFetcherResult<ArticlesConnection> result =
         articleDatafetcher.getFeed(null, null, 3, String.valueOf(before.getMillis()), dfe);
 
-    CursorPageParameter<DateTime> page = captureFeedPage(null);
+    CursorPageParameter<DateTime> page = captureFeedPage(user);
     Assertions.assertEquals(Direction.PREV, page.getDirection());
     Assertions.assertEquals(3, page.getLimit());
     Assertions.assertEquals(before.getMillis(), page.getCursor().getMillis());
@@ -180,8 +180,7 @@ public class ArticleDatafetcherTest {
 
     Assertions.assertEquals(2, next.getData().getEdges().size());
     Assertions.assertEquals(2, prev.getData().getEdges().size());
-    verify(articleQueryService, org.mockito.Mockito.times(2))
-        .findRecentArticlesWithCursor(isNull(), isNull(), eq("fan"), any(), eq(user));
+    assertNextThenPrev(captureRecentPages(null, null, "fan", user), 2);
   }
 
   @Test
@@ -199,8 +198,7 @@ public class ArticleDatafetcherTest {
 
     Assertions.assertEquals("title-1", next.getData().getEdges().get(0).getNode().getSlug());
     Assertions.assertEquals(2, prev.getData().getEdges().size());
-    verify(articleQueryService, org.mockito.Mockito.times(2))
-        .findRecentArticlesWithCursor(isNull(), eq("writer"), isNull(), any(), isNull());
+    assertNextThenPrev(captureRecentPages(null, "writer", null, null), 2);
   }
 
   @Test
@@ -221,6 +219,7 @@ public class ArticleDatafetcherTest {
     Assertions.assertEquals(
         a2.getCursor().toString(), next.getData().getPageInfo().getEndCursor().getValue());
     Assertions.assertEquals(2, prev.getData().getEdges().size());
+    assertNextThenPrev(captureRecentPages("java", "author", "fan", user), 2);
   }
 
   @Test
@@ -298,5 +297,23 @@ public class ArticleDatafetcherTest {
     Assertions.assertEquals("desc 1", result.getData().getDescription());
     Assertions.assertThrows(
         ResourceNotFoundException.class, () -> articleDatafetcher.findArticleBySlug("missing"));
+  }
+
+  @SuppressWarnings("unchecked")
+  private java.util.List<CursorPageParameter<DateTime>> captureRecentPages(
+      String tag, String author, String favoritedBy, User viewer) {
+    ArgumentCaptor<CursorPageParameter<DateTime>> page =
+        ArgumentCaptor.forClass(CursorPageParameter.class);
+    verify(articleQueryService, org.mockito.Mockito.times(2))
+        .findRecentArticlesWithCursor(
+            eq(tag), eq(author), eq(favoritedBy), page.capture(), eq(viewer));
+    return page.getAllValues();
+  }
+
+  private void assertNextThenPrev(java.util.List<CursorPageParameter<DateTime>> pages, int limit) {
+    Assertions.assertEquals(Direction.NEXT, pages.get(0).getDirection());
+    Assertions.assertEquals(Direction.PREV, pages.get(1).getDirection());
+    Assertions.assertEquals(limit, pages.get(0).getLimit());
+    Assertions.assertEquals(limit, pages.get(1).getLimit());
   }
 }
