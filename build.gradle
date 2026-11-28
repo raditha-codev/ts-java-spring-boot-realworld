@@ -32,6 +32,15 @@ jacocoTestReport {
         html.required = true
         csv.required = false
     }
+    afterEvaluate {
+        classDirectories.setFrom(files(classDirectories.files.collect {
+            fileTree(dir: it, exclude: [
+                'io/spring/graphql/types/**',
+                'io/spring/graphql/client/**',
+                'io/spring/graphql/DgsConstants*'
+            ])
+        }))
+    }
     finalizedBy jacocoTestCoverageVerification
 }
 
@@ -41,7 +50,20 @@ jacocoTestCoverageVerification {
             limit {
                 minimum = 0.80
             }
+            limit {
+                counter = 'LINE'
+                minimum = 0.80
+            }
         }
+    }
+    afterEvaluate {
+        classDirectories.setFrom(files(classDirectories.files.collect {
+            fileTree(dir: it, exclude: [
+                'io/spring/graphql/types/**',
+                'io/spring/graphql/client/**',
+                'io/spring/graphql/DgsConstants*'
+            ])
+        }))
     }
 }
 
