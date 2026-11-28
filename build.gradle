@@ -50,6 +50,10 @@ jacocoTestCoverageVerification {
             limit {
                 minimum = 0.80
             }
+            limit {
+                counter = 'LINE'
+                minimum = 0.80
+            }
         }
     }
     afterEvaluate {
