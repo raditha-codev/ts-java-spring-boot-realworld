@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.dao.DataAccessException;
 import org.springframework.test.context.ActiveProfiles;
 
 @ActiveProfiles("test")
@@ -32,10 +33,8 @@ public class ArticleRepositoryTransactionTest {
     articleRepository.save(article);
     Article anotherArticle =
         new Article("test", "desc", "body", Arrays.asList("java", "spring", "other"), user.getId());
-    try {
-      articleRepository.save(anotherArticle);
-    } catch (Exception e) {
-      Assertions.assertNull(articleMapper.findTag("other"));
-    }
+    Assertions.assertThrows(
+        DataAccessException.class, () -> articleRepository.save(anotherArticle));
+    Assertions.assertNull(articleMapper.findTag("other"));
   }
 }
