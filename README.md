@@ -64,16 +64,36 @@ The application includes seed data with sample users, articles, tags, comments, 
 
 ## Backend (Spring Boot)
 
-You'll need Java 11 installed.
+Requires **Java 11** (`sourceCompatibility = 11`; Java 17 is also supported for building and running). If multiple JDKs are installed, point `JAVA_HOME` at JDK 11:
 
-    ./gradlew bootRun
+```bash
+export JAVA_HOME=/usr/lib/jvm/java-11-openjdk-amd64
+export PATH="$JAVA_HOME/bin:$PATH"
+```
 
-**Note**: `bootRun` automatically cleans and recreates the database with seed data on each run to avoid Flyway migration conflicts during development.
+### Option 1: Run via Gradle (recommended for local development)
 
-To test that it works, open a browser tab at http://localhost:8080/tags .  
-Alternatively, you can run
+```bash
+./gradlew bootRun
+```
 
-    curl http://localhost:8080/tags
+**Note**: `bootRun` automatically deletes `./dev.db` before starting so Flyway recreates the SQLite schema and seed data cleanly on every run.
+
+### Option 2: Build and run the executable JAR
+
+```bash
+./gradlew bootJar
+java -jar build/libs/ts-java-spring-boot-realworld-0.0.1-SNAPSHOT.jar
+```
+
+**Note**: Unlike `bootRun` and `clean`, `bootJar` and `java -jar` do **not** delete `./dev.db`, and SQLite resolves `jdbc:sqlite:dev.db` relative to your current working directory. If Flyway fails on startup with a `FlywayValidateException` checksum mismatch against an older `dev.db`, remove the stale database file (`rm -f dev.db`) and restart.
+
+### Verify the running backend
+
+- REST tags: `curl http://localhost:8080/tags`
+- REST articles: `curl http://localhost:8080/articles`
+- GraphQL: `curl -X POST http://localhost:8080/graphql -H "Content-Type: application/json" -d '{"query":"{ articles(first: 5) { edges { node { slug title } } } }"}'`
+- GraphiQL UI: http://localhost:8080/graphiql
 
 ## Frontend (Next.js)
 
