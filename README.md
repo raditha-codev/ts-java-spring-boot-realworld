@@ -82,11 +82,11 @@ export PATH="$JAVA_HOME/bin:$PATH"
 ### Option 2: Build and run the executable JAR
 
 ```bash
-./gradlew clean build -x test
+./gradlew bootJar
 java -jar build/libs/*.jar
 ```
 
-**Note**: `java -jar` does **not** delete `./dev.db` and resolves the SQLite path (`jdbc:sqlite:dev.db`) relative to your current working directory. If Flyway fails on startup with a `FlywayValidateException` checksum mismatch against an older `dev.db`, remove the stale database file (`rm -f dev.db`) and restart.
+**Note**: Unlike `bootRun` and `clean`, `bootJar` and `java -jar` do **not** delete `./dev.db`, and SQLite resolves `jdbc:sqlite:dev.db` relative to your current working directory. If Flyway fails on startup with a `FlywayValidateException` checksum mismatch against an older `dev.db`, remove the stale database file (`rm -f dev.db`) and restart.
 
 ### Verify the running backend
 
